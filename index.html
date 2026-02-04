@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>AI Image Recognition 🤖</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.12.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+* { box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(135deg,#1d2671,#c33764);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+}
+
+.container {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.card {
+    background: rgba(255,255,255,0.15);
+    backdrop-filter: blur(12px);
+    padding: 25px;
+    width: 350px;
+    border-radius: 18px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+    text-align: center;
+}
+
+h1 {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    font-size: 13px;
+    opacity: 0.85;
+    margin-bottom: 20px;
+}
+
+input[type="file"] { display: none; }
+
+.upload-btn {
+    display: inline-block;
+    padding: 12px 20px;
+    background: linear-gradient(135deg,#ff512f,#f09819);
+    color: white;
+    border-radius: 30px;
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.3s;
+}
+.upload-btn:hover { transform: scale(1.05); }
+
+img.preview {
+    width: 100%;
+    margin-top: 20px;
+    border-radius: 14px;
+    display: none;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+}
+
+.result {
+    margin-top: 15px;
+    font-size: 16px;
+    font-weight: 500;
+}
+
+.identity {
+    margin-top: 18px;
+    font-size: 12px;
+    opacity: 0.75;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- CARD 1 -->
+    <div class="card">
+        <h1>🤖 AI Recognition 1</h1>
+        <div class="subtitle">📸 Upload gambar pertama</div>
+        <label class="upload-btn">📂 Pilih Gambar
+            <input type="file" accept="image/*" onchange="predictImage(event, 'preview1','result1')">
+        </label>
+        <img id="preview1" class="preview">
+        <div id="result1" class="result"></div>
+        <div class="identity">✨ Edward XII-4/5</div>
+    </div>
+
+    <!-- CARD 2 -->
+    <div class="card">
+        <h1>🤖 AI Recognition 2</h1>
+        <div class="subtitle">📸 Upload gambar kedua</div>
+        <label class="upload-btn">📂 Pilih Gambar
+            <input type="file" accept="image/*" onchange="predictImage(event, 'preview2','result2')">
+        </label>
+        <img id="preview2" class="preview">
+        <div id="result2" class="result"></div>
+        <div class="identity">✨ Edward XII-4/5</div>
+    </div>
+
+</div>
+
+<script>
+const MODEL_URL = "https://teachablemachine.withgoogle.com/models/HMYdY3jTT/";
+let model;
+let loadingInterval;
+
+async function loadModel() {
+    try {
+        model = await tmImage.load(
+            MODEL_URL + "model.json",
+            MODEL_URL + "metadata.json"
+        );
+        console.log("Model loaded");
+    } catch(e){
+        alert("Gagal load model");
+        console.error(e);
+    }
+}
+loadModel();
+
+// primary function tetap sama, hanya ditambahkan parameter id preview/result
+async function predictImage(event, previewId, resultId) {
+    if (!model) { alert("Model belum siap"); return; }
+
+    const resultEl = document.getElementById(resultId);
+    const img = document.getElementById(previewId);
+
+    // animasi verifying 3 detik
+    resultEl.innerHTML = "⏳ Verifying";
+    let dots = 0;
+    clearInterval(loadingInterval);
+    loadingInterval = setInterval(()=>{
+        dots = (dots + 1) % 4;
+        resultEl.innerHTML = "⏳ Verifying"+ ".".repeat(dots);
+    },400);
+
+    img.style.display = "block";
+    img.src = URL.createObjectURL(event.target.files[0]);
+
+    img.onload = async ()=>{
+        const predictions = await model.predict(img);
+
+        await new Promise(resolve => setTimeout(resolve,3000));
+        clearInterval(loadingInterval);
+
+        const best = predictions.reduce((a,b)=>a.probability>b.probability?a:b);
+        resultEl.innerHTML = `🎯 <b>${best.className}</b><br>🔍 ${(best.probability*100).toFixed(2)}%`;
+    };
+}
+</script>
+</body>
+</html>
